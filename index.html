@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lorenz + Awin Budget Tracker</title>
+  <style>
+    :root{
+      --bg:#f7f5ef; --paper:#fffefb; --ink:#171717; --muted:#706c64; --line:#e6e0d5;
+      --soft:#f0ede5; --dark:#1e1e1b; --good:#177245; --bad:#b9332a; --warn:#a76716;
+      --radius:20px; --shadow:0 14px 34px rgba(20,18,14,.06);
+    }
+    *{box-sizing:border-box;font-weight:400!important}
+    html{scroll-padding-top:210px}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;line-height:1.45;letter-spacing:.015em}
+    button,input,select{font:inherit;color:inherit;letter-spacing:.01em}
+    .app{max-width:1440px;margin:0 auto;padding:14px 24px 24px}
+    header{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:1fr .82fr;gap:20px;align-items:stretch;margin-bottom:16px;background:linear-gradient(180deg,var(--bg) 0%,var(--bg) 86%,rgba(247,245,239,0) 100%);padding:0 0 12px}
+    .hero,.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .hero{padding:20px 28px;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;min-height:150px}
+    .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+    h1{font-size:clamp(28px,3.2vw,46px);line-height:1.02;letter-spacing:-.025em;margin:10px 0 8px;max-width:760px}
+    .subtitle{font-size:14px;color:var(--muted);max-width:720px;line-height:1.45}
+    .top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:300px}
+    .btn{border:1px solid var(--ink);background:var(--ink);color:#fff;padding:9px 12px;border-radius:999px;cursor:pointer;letter-spacing:.005em;transition:.18s ease;font-size:13px;white-space:nowrap}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{background:transparent;color:var(--ink)}
+    .btn.ghost{background:var(--soft);border-color:var(--line);color:var(--ink)}
+    .overview{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .metric{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:84px}
+    .metric .label{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+    .metric .value{font-size:22px;letter-spacing:-.02em;margin-top:7px;line-height:1.05}
+    .metric small{display:block;color:var(--muted);font-size:11px;margin-top:5px;line-height:1.35}
+    .metric.big{grid-column:1/-1;background:#1d1d1a;color:#fff;min-height:94px}.metric.big .label,.metric.big small{color:#cbc7bd}.metric.big .value{font-size:32px}
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+    .side{position:sticky;top:190px;max-height:calc(100vh - 210px);overflow:auto;scrollbar-width:thin}
+    .section-nav{padding:12px;display:grid;gap:8px}
+    .nav-item{border:1px solid var(--line);background:var(--paper);border-radius:15px;padding:12px;text-align:left;cursor:pointer;transition:.18s ease;display:block;width:100%}
+    .nav-item:hover,.nav-item.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+    .nav-item .nav-title{display:block;font-size:13px;letter-spacing:.02em;margin-bottom:4px}
+    .nav-item .nav-desc{display:block;font-size:11px;color:var(--muted);line-height:1.35;margin-bottom:8px}
+    .nav-item .nav-total{display:block;font-size:11px;color:var(--ink);letter-spacing:.03em;border-top:1px solid var(--line);padding-top:8px}
+    .nav-item.active .nav-desc,.nav-item:hover .nav-desc{color:#d9d4c8}.nav-item.active .nav-total,.nav-item:hover .nav-total{color:#fff;border-color:rgba(255,255,255,.2)}
+    .main{display:grid;gap:16px}.section-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}.section-head{display:grid;grid-template-columns:1fr auto;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line);align-items:center}.section-title h2{margin:0;font-size:26px;letter-spacing:-.02em}.section-title p{margin:8px 0 0;color:var(--muted);font-size:13px;max-width:760px}.section-total{text-align:right}.section-total span{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}.section-total b{display:block;font-size:24px;letter-spacing:-.02em}.section-total small{display:block;color:var(--muted);font-size:12px;margin-top:4px}.section-body{padding:14px 18px 20px}.tools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;flex-wrap:wrap}.tools .hint{font-size:12px;color:var(--muted)}.item-list{display:grid;gap:8px}.item{display:grid;grid-template-columns:34px 1.3fr 1fr 105px 105px 92px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:10px;background:#fff}.item.off{opacity:.5;background:#f7f6f1}.check{width:22px;height:22px;accent-color:#1e1e1b}.item-name{letter-spacing:.01em}.item-meta{color:var(--muted);font-size:12px}.money{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:#faf9f5;text-align:right}.alloc{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px;cursor:pointer}.alloc:hover{background:#e5ded1}.status{font-size:12px;border-radius:999px;padding:8px 9px;text-align:center;background:var(--soft);white-space:nowrap}.status.good,.good{color:var(--good);background:#e4f2ea}.status.bad,.bad{color:var(--bad);background:#fae6e4}.status.warn,.warn{color:var(--warn);background:#f8eedc}.progress{height:8px;background:#ece6dc;border-radius:999px;overflow:hidden;margin:12px 0}.bar{height:100%;background:var(--ink);width:0%;transition:.25s ease}.add-row{display:grid;grid-template-columns:1fr 1fr 120px 120px auto;gap:8px;margin-top:12px}.add-row input,.add-row select{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff}.mini-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.mini{border:1px solid var(--line);border-radius:15px;padding:12px;background:#faf9f5}.mini span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}.mini b{display:block;font-size:18px;letter-spacing:-.01em;margin-top:4px}.log{display:grid;grid-template-columns:1fr 120px auto;gap:8px;margin-top:8px}.log input,.log select{border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff}.footer-note{color:var(--muted);font-size:12px;text-align:center;padding:18px 0 6px}.hidden{display:none!important}
+    @media (max-width: 1100px){header{grid-template-columns:1fr}.hero{grid-template-columns:1fr}.top-actions{justify-content:flex-start;max-width:none}.side{top:300px;max-height:calc(100vh - 320px)}}
+    @media (max-width: 920px){.app{padding:12px}header,.layout{grid-template-columns:1fr;position:relative}.side{position:sticky;top:0;z-index:10;max-height:230px}.overview{grid-template-columns:1fr 1fr}.section-nav{grid-template-columns:1fr 1fr}.item{grid-template-columns:32px 1fr 92px;gap:8px}.item .item-meta{grid-column:2/4}.money.expected{grid-column:2/3}.money.actual{grid-column:3/4}.alloc{grid-column:2/4}.status{grid-column:2/4}.add-row,.log{grid-template-columns:1fr}.section-head{grid-template-columns:1fr}.section-total{text-align:left}.mini-grid{grid-template-columns:1fr 1fr}.hero{padding:18px}.overview{padding:12px}.metric.big .value{font-size:30px}}
+    @media (max-width: 520px){.section-nav{grid-template-columns:1fr}.overview,.mini-grid{grid-template-columns:1fr}h1{font-size:30px}.metric .value{font-size:22px}.section-title h2{font-size:23px}.section-body{padding:12px}.item{grid-template-columns:28px 1fr}.item .item-meta,.money.expected,.money.actual,.alloc,.status{grid-column:2/3}.money{text-align:left}.section-head{padding:18px}.top-actions .btn{width:100%;text-align:center}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Household Budget Web App</div>
+        <h1>Lorenz + Awin Budget Tracker</h1>
+        <p class="subtitle">A clickable monthly budget based on your spreadsheet logic. Toggle line items, allocate funds, update actual spending, and see how much money is left after income, growth, obligations, debt, living needs, sanity fund, and giving.</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn" onclick="allocateAll()">Allocate all expected</button>
+        <button class="btn secondary" onclick="resetActuals()">Clear actuals</button>
+        <button class="btn ghost" onclick="downloadData()">Export JSON</button>
+        <button class="btn ghost" onclick="resetApp()">Reset sample</button>
+      </div>
+    </section>
+    <aside class="panel overview" id="overview"></aside>
+  </header>
+
+  <div class="layout">
+    <aside class="side panel section-nav" id="nav"></aside>
+    <main class="main" id="sections"></main>
+  </div>
+  <div class="footer-note">Formula logic used: total income minus selected allocation sections. Actual totals use the amount entered per active line item.</div>
+</div>
+<script>
+const peso = new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:2});
+const STORAGE_KEY = 'lorenz-awin-budget-tracker-v1';
+const sectionNotes = {
+  overview:'Summary of all income, allocations, expenses, and remaining funds.',
+  income:'The cash flow you receive from regular jobs and other monthly inflows.',
+  growth:'Allocation for emergency funds, system buffer, and extra payment for debt acceleration.',
+  obligations:'Recurring household bills such as phone plans, insurance, WiFi, and household contributions.',
+  subscriptions:'Recurring subscriptions to streaming platforms, cloud storage, and other digital services.',
+  debt:'Major loans, installment purchases, credit card charges, and other debt-related payments.',
+  living:'Regular living needs such as allowances, groceries, vitamins, skincare, pets, and transport.',
+  sanity:'Discretionary spending for dining out, shopping, derma, travel, massage, and personal enjoyment.',
+  giving:'Allocation for family gifts, Christmas, birthdays, events, and other giving occasions.'
+};
+const seed = [
+  {id:'income', title:'Income', type:'income', items:[
+    ['DTI 1/2','Pay day 05/02',19900,19915.08],['CVR 1/2','Pay day 05/04',70000,75461.93],['Holidaycars','Pay day 05/08',44800,48777.40],['Fling','Pay day 05/12',44800,48171.98],['DTI 2/2','Pay day 05/19',19900,19914],['CVR 2/2','Pay day 05/19',70000,76271.48],['Deposit Refund','One-off',20000,20000],['Bonus','One-off',0,54341]
+  ]},
+  {id:'growth', title:'Financial Growth', type:'expense', items:[
+    ['Emergency Fund','Saved to Maya',15000,15000],['Debt acceleration','Saved to Tonik / extra debt payment',45000,0],['System buffer','Saved to Tonik',10000,7000]
+  ]},
+  {id:'obligations', title:'Core Obligations', type:'expense', items:[
+    ['Household share','Cash',7000,7000],['Awin Globe Postpaid','Maya',1499,2973.20],['Awin Insurance','Maya',3764.29,3764.29],['Awin SSS Contribution','GoTyme',758,758],['Wifi Converge','Maya',1600,346.80],['Lorenz Globe Postpaid','Maya',1499,1499],['Lorenz Insurance','Maya',3093.50,3093.50]
+  ]},
+  {id:'subscriptions', title:'Subscriptions', type:'expense', items:[
+    ['Netflix','Maya',619,619],['iCloud','Maya',179,179],['Youtube Premium','Maya',249,249],['Google Drive','Maya',119,119],['Bein Sports','Maya',159,159],['Prime','Maya',149,149],['HBO','Maya',269,269],['Disney+','Maya',599,599]
+  ]},
+  {id:'debt', title:'Debt', type:'expense', items:[
+    ['BPI Loan','Lorenz BPI',17625.36,17625.36],['Eastwest Loan','Awin Eastwest',24733.33,24733.33],['UB Loan (1st)','Lorenz UB',5704.44,5704.44],['UB Loan (2nd)','Lorenz UB',7336.56,7446.56],['Princess','Lorenz UB installment',1845.09,1845.09],['Airpods Max','Lorenz UB installment',1374.58,1374.58],['iPhone 17','Awin AMEX installment',3749.58,3749.58],['Rustans','Awin AMEX installment',4931.67,4931.67],['iMac','Awin UB installment',3653.33,3653.33],['Casio','Awin UB installment',1631.25,1631.25],['iPhone 17','Lorenz AMEX installment',3828.33,3828.33],['Mac Mini','Lorenz AMEX installment',1700.84,1700.84],['Awin Spaylater','Credit card / pay later',0,10177.09],['Lorenz Spaylater','Credit card / pay later',0,3666.18],['Awin HSBC','Credit card',0,38593.82],['Lorenz AMEX','Credit card',0,75879.54],['Lorenz BDO','Credit card',0,6245.67]
+  ]},
+  {id:'living', title:'Living Needs', type:'expense', items:[
+    ['Lorenz Allowance','Cash, GoTyme',20000,20000],['Awin Allowance','GoTyme',10000,15000],['Qiqi Allowance','GoTyme',2000,2000],['Grocery','GoTyme',5000,5000],['Vitamins','Cash binder',4000,4000],['Skincare','GoTyme',4000,4000],['Extra Buffer','Cash binder',1500,1500]
+  ]},
+  {id:'sanity', title:'Sanity Fund', type:'expense', items:[
+    ['Eat out / Grab','GoTyme',8000,8000],['Derma','Tonik',8500,8500],['Shopping','Tonik',3500,3500],['Travel / Staycation','Tonik',3500,3500],['Massage','Cash',0,2000]
+  ]},
+  {id:'giving', title:'Giving', type:'expense', items:[
+    ['Pondog','Cash binder',2500,2500],['Home maintenance','Cash binder',2000,2000],['Glasses','Cash binder',2000,2000],['Moving out','Tonik',1880,1880],['Buffer','Cash binder',5000,5000],['Family','GoTyme',7500,7500],['Christmas','Cash binder',4500,4500],['Birthday','Cash binder',1380,1380],['Events','Unassigned',0,2123]
+  ]}
+].map(section=>({...section, items:section.items.map((x,i)=>({id:section.id+'-'+i, active:true, name:x[0], meta:x[1], expected:x[2], actual:x[3]}))}));
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(seed);
+function save(){localStorage.setItem(STORAGE_KEY, JSON.stringify(data));}
+function n(v){return Number(v)||0}
+function sectionTotal(section, field){return section.items.filter(i=>i.active).reduce((sum,i)=>sum+n(i[field]),0)}
+function totals(){
+  const income = data.find(s=>s.id==='income');
+  const incomeExpected = sectionTotal(income,'expected'), incomeActual = sectionTotal(income,'actual');
+  const expenseSections = data.filter(s=>s.type==='expense');
+  const expectedOut = expenseSections.reduce((sum,s)=>sum+sectionTotal(s,'expected'),0);
+  const actualOut = expenseSections.reduce((sum,s)=>sum+sectionTotal(s,'actual'),0);
+  return {incomeExpected,incomeActual,expectedOut,actualOut,leftExpected:incomeExpected-expectedOut,leftActual:incomeActual-actualOut};
+}
+function statusText(section){
+  const expected = sectionTotal(section,'expected'), actual = sectionTotal(section,'actual');
+  if(section.type==='income') return actual>=expected ? 'above target' : 'below target';
+  if(actual===expected) return 'on budget';
+  return actual>expected ? 'over budget' : 'under budget';
+}
+function statusClass(section){
+  const expected = sectionTotal(section,'expected'), actual = sectionTotal(section,'actual');
+  if(section.type==='income') return actual>=expected ? 'good':'bad';
+  if(actual===expected) return 'warn';
+  return actual>expected ? 'bad':'good';
+}
+function renderOverview(){
+  const t=totals();
+  const el=document.getElementById('overview');
+  el.innerHTML=`
+    <div class="metric big"><div class="label">Actual funds left</div><div class="value ${t.leftActual<0?'bad':''}">${peso.format(t.leftActual)}</div><small>Actual income minus actual allocations and expenses.</small></div>
+    <div class="metric"><div class="label">Actual income</div><div class="value">${peso.format(t.incomeActual)}</div><small>Expected: ${peso.format(t.incomeExpected)}</small></div>
+    <div class="metric"><div class="label">Actual outflow</div><div class="value">${peso.format(t.actualOut)}</div><small>Expected: ${peso.format(t.expectedOut)}</small></div>
+    <div class="metric"><div class="label">Planned funds left</div><div class="value">${peso.format(t.leftExpected)}</div><small>Spreadsheet-style planned balance.</small></div>
+    <div class="metric"><div class="label">Budget variance</div><div class="value">${peso.format(t.leftActual-t.leftExpected)}</div><small>Actual funds left vs planned funds left.</small></div>`;
+}
+function renderNav(){
+  document.getElementById('nav').innerHTML = data.map(s=>{
+    const actual = sectionTotal(s,'actual');
+    const expected = sectionTotal(s,'expected');
+    return `<button class="nav-item" onclick="scrollToSection('${s.id}')">
+      <span class="nav-title">${s.title}</span>
+      <span class="nav-desc">${sectionNotes[s.id]}</span>
+      <span class="nav-total">Subtotal: ${peso.format(actual)} actual / ${peso.format(expected)} planned</span>
+    </button>`
+  }).join('');
+}
+function renderSections(){
+  const wrap=document.getElementById('sections');
+  wrap.innerHTML=data.map(section=>{
+    const expected=sectionTotal(section,'expected'), actual=sectionTotal(section,'actual');
+    const pct= expected ? Math.min(actual/expected*100,140) : (actual?100:0);
+    return `<section class="section-card" id="sec-${section.id}">
+      <div class="section-head">
+        <div class="section-title"><h2>${section.title}</h2><p>${sectionNotes[section.id]}</p></div>
+        <div class="section-total"><span>Actual / Expected</span><b>${peso.format(actual)}</b><small>${peso.format(expected)} planned • <em>${statusText(section)}</em></small></div>
+      </div>
+      <div class="section-body">
+        <div class="mini-grid">
+          <div class="mini"><span>Expected</span><b>${peso.format(expected)}</b></div>
+          <div class="mini"><span>Actual</span><b>${peso.format(actual)}</b></div>
+          <div class="mini"><span>Difference</span><b>${peso.format(section.type==='income'?actual-expected:expected-actual)}</b></div>
+          <div class="mini"><span>Status</span><b class="${statusClass(section)}">${statusText(section)}</b></div>
+        </div>
+        <div class="progress"><div class="bar" style="width:${pct}%"></div></div>
+        <div class="tools"><span class="hint">Tick items to include them. Use Allocate to copy expected amount into actual.</span><button class="btn ghost" onclick="allocateSection('${section.id}')">Allocate section</button></div>
+        <div class="item-list">
+          ${section.items.map(item=>row(section,item)).join('')}
+        </div>
+        <div class="add-row">
+          <input id="name-${section.id}" placeholder="New item name">
+          <input id="meta-${section.id}" placeholder="Account / note">
+          <input id="expected-${section.id}" type="number" min="0" step="0.01" placeholder="Expected">
+          <input id="actual-${section.id}" type="number" min="0" step="0.01" placeholder="Actual">
+          <button class="btn secondary" onclick="addItem('${section.id}')">Add item</button>
+        </div>
+      </div>
+    </section>`
+  }).join('');
+}
+function row(section,item){
+  const diff = section.type==='income' ? n(item.actual)-n(item.expected) : n(item.expected)-n(item.actual);
+  const cls = !item.active?'off':'';
+  const label = item.actual==item.expected ? 'okay' : (diff>=0 ? (section.type==='income'?'surplus':'saved') : (section.type==='income'?'short':'over'));
+  const statCls = item.actual==item.expected?'warn':(diff>=0?'good':'bad');
+  return `<div class="item ${cls}">
+    <input class="check" type="checkbox" ${item.active?'checked':''} onchange="toggleItem('${section.id}','${item.id}',this.checked)">
+    <div><div class="item-name">${escapeHtml(item.name)}</div><div class="item-meta">${escapeHtml(item.meta||'No account set')}</div></div>
+    <div class="item-meta">Expected</div>
+    <input class="money expected" type="number" step="0.01" value="${item.expected}" onchange="updateItem('${section.id}','${item.id}','expected',this.value)">
+    <input class="money actual" type="number" step="0.01" value="${item.actual}" onchange="updateItem('${section.id}','${item.id}','actual',this.value)">
+    <button class="alloc" onclick="allocateItem('${section.id}','${item.id}')">Allocate</button>
+    <div></div><div></div><div></div><div></div><div></div><div class="status ${statCls}">${label}</div>
+  </div>`;
+}
+function escapeHtml(str){return String(str).replace(/[&<>'"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
+function rerender(){save();renderOverview();renderNav();renderSections();}
+function find(sectionId,itemId){const s=data.find(x=>x.id===sectionId);return [s,s.items.find(i=>i.id===itemId)];}
+function updateItem(sectionId,itemId,field,value){const [s,i]=find(sectionId,itemId); i[field]=n(value); rerender();}
+function toggleItem(sectionId,itemId,checked){const [s,i]=find(sectionId,itemId); i.active=checked; rerender();}
+function allocateItem(sectionId,itemId){const [s,i]=find(sectionId,itemId); i.active=true; i.actual=n(i.expected); rerender();}
+function allocateSection(sectionId){const s=data.find(x=>x.id===sectionId); s.items.forEach(i=>{if(i.active)i.actual=n(i.expected)}); rerender();}
+function allocateAll(){data.forEach(s=>s.items.forEach(i=>{if(i.active)i.actual=n(i.expected)})); rerender();}
+function resetActuals(){data.forEach(s=>s.items.forEach(i=>i.actual=0)); rerender();}
+function resetApp(){data=structuredClone(seed); localStorage.removeItem(STORAGE_KEY); rerender();}
+function addItem(sectionId){
+  const s=data.find(x=>x.id===sectionId);
+  const name=document.getElementById('name-'+sectionId).value.trim()||'New item';
+  const meta=document.getElementById('meta-'+sectionId).value.trim()||'Unassigned';
+  const expected=n(document.getElementById('expected-'+sectionId).value);
+  const actual=n(document.getElementById('actual-'+sectionId).value);
+  s.items.push({id:sectionId+'-'+Date.now(),active:true,name,meta,expected,actual}); rerender();
+}
+function scrollToSection(id){document.getElementById('sec-'+id).scrollIntoView({behavior:'smooth',block:'start'});}
+function downloadData(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='budget-data.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+rerender();
+</script>
+</body>
+</html>
